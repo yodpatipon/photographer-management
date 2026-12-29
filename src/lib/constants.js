@@ -139,3 +139,46 @@ export const DEFAULT_STUDIO_GEAR = [
   'แบตเตอรี่สำรอง & การ์ดความจำ',
   'ขาตั้งกล้อง / ขาตั้งไฟ',
 ]
+
+export const DEFAULT_SERVICE_PACKAGES = [
+  {
+    id: 'pkg-wedding-full',
+    name: 'Wedding เต็มวัน (เช้า-เย็น)',
+    job_type: 'Wedding',
+    price: 25000,
+    start_time: '06:30',
+    end_time: '21:30',
+  },
+  {
+    id: 'pkg-wedding-half',
+    name: 'Wedding ครึ่งวัน (เช้า-เที่ยง)',
+    job_type: 'Wedding',
+    price: 16000,
+    start_time: '06:30',
+    end_time: '13:00',
+  },
+  {
+    id: 'pkg-prewedding',
+    name: 'Pre-wedding เต็มวัน',
+    job_type: 'Pre-wedding',
+    price: 15000,
+    start_time: '08:00',
+    end_time: '17:00',
+  },
+  {
+    id: 'pkg-portrait',
+    name: 'Portrait / รับปริญญา (ครึ่งวัน)',
+    job_type: 'Graduation',
+    price: 4500,
+    start_time: '08:00',
+    end_time: '12:00',
+  },
+  {
+    id: 'pkg-event',
+    name: 'Event / งานองค์กร (4 ชม.)',
+    job_type: 'Event',
+    price: 12000,
+    start_time: '09:00',
+    end_time: '13:00',
+  },
+]

@@ -1,22 +1,34 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { Suspense, lazy, useCallback, useEffect, useMemo, useState } from 'react'
 import { Loader2 } from 'lucide-react'
 import { supabase } from './lib/supabase'
 import AuthView from './components/AuthView'
 import Layout from './components/Layout'
 import CalendarModule from './components/CalendarModule'
 import KanbanModule from './components/KanbanModule'
-import FinanceModule from './components/FinanceModule'
-import CrmListModule from './components/CrmListModule'
-import SettingsModule from './components/SettingsModule'
 import BookingFormModal from './components/BookingFormModal'
-import ConfirmationCardModal from './components/ConfirmationCardModal'
-import AccountingDocModal from './components/AccountingDocModal'
+import UrgentAlertsBanner from './components/UrgentAlertsBanner'
+import ToastContainer from './components/ToastContainer'
+
+const FinanceModule = lazy(() => import('./components/FinanceModule'))
+const CrmListModule = lazy(() => import('./components/CrmListModule'))
+const SettingsModule = lazy(() => import('./components/SettingsModule'))
+const ConfirmationCardModal = lazy(() => import('./components/ConfirmationCardModal'))
+const AccountingDocModal = lazy(() => import('./components/AccountingDocModal'))
 
 const VALID_TABS = ['calendar', 'kanban', 'finance', 'crm', 'settings']
 
 function getInitialTab() {
   const hash = window.location.hash.replace('#/', '').replace('#', '')
   return VALID_TABS.includes(hash) ? hash : 'calendar'
+}
+
+function ModuleLoader() {
+  return (
+    <div className="py-20 flex flex-col items-center justify-center gap-2 text-slate-500 text-sm">
+      <Loader2 className="w-6 h-6 animate-spin text-amber-500" />
+      <span>กำลังโหลดโมดูล...</span>
+    </div>
+  )
 }
 
 export default function App() {
@@ -31,6 +43,7 @@ export default function App() {
   const [bookings, setBookings] = useState([])
   const [installments, setInstallments] = useState([])
   const [expenses, setExpenses] = useState([])
+  const [toasts, setToasts] = useState([])
 
   // Modals state
   const [bookingModal, setBookingModal] = useState({
@@ -41,6 +54,14 @@ export default function App() {
   })
   const [confirmCardBooking, setConfirmCardBooking] = useState(null)
   const [accountingDocBooking, setAccountingDocBooking] = useState(null)
+
+  const addToast = useCallback((message, type = 'success') => {
+    const id = `toast-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`
+    setToasts((prev) => [...prev, { id, message, type }])
+    setTimeout(() => {
+      setToasts((prev) => prev.filter((t) => t.id !== id))
+    }, 4000)
+  }, [])
 
   const handleTabChange = (tab) => {
     setActiveTab(tab)
@@ -155,10 +176,11 @@ export default function App() {
       .select()
       .single()
     if (error) {
-      alert('บันทึกการตั้งค่าไม่สำเร็จ: ' + error.message)
+      addToast('บันทึกการตั้งค่าไม่สำเร็จ: ' + error.message, 'error')
       return
     }
     setSettings(data)
+    addToast('บันทึกข้อมูลสตูดิโอเรียบร้อยแล้ว')
   }
 
   // Create Customer
@@ -180,10 +202,11 @@ export default function App() {
       .select()
       .single()
     if (error) {
-      alert('บันทึกลูกค้าไม่สำเร็จ: ' + error.message)
+      addToast('บันทึกลูกค้าไม่สำเร็จ: ' + error.message, 'error')
       return null
     }
     setCustomers((prev) => [data, ...prev])
+    addToast(`เพิ่มลูกค้า "${data.name}" เรียบร้อยแล้ว`)
     return data
   }
 
@@ -228,7 +251,7 @@ export default function App() {
         .select()
         .single()
       if (error) {
-        alert('อัปเดตคิวงานไม่สำเร็จ: ' + error.message)
+        addToast('อัปเดตคิวงานไม่สำเร็จ: ' + error.message, 'error')
         return
       }
       savedBooking = data
@@ -239,7 +262,7 @@ export default function App() {
         .select()
         .single()
       if (error) {
-        alert('สร้างคิวงานไม่สำเร็จ: ' + error.message)
+        addToast('สร้างคิวงานไม่สำเร็จ: ' + error.message, 'error')
         return
       }
       savedBooking = data
@@ -293,17 +316,23 @@ export default function App() {
     }
 
     await fetchAllData(userId)
+    addToast(
+      form.id
+        ? `อัปเดตคิว "${savedBooking.title}" เรียบร้อยแล้ว`
+        : `บันทึกคิวงาน "${savedBooking.title}" เรียบร้อยแล้ว`
+    )
   }
 
   const handleDeleteBooking = async (bookingId) => {
     const { error } = await supabase.from('bookings').delete().eq('id', bookingId)
     if (error) {
-      alert('ลบคิวงานไม่สำเร็จ: ' + error.message)
+      addToast('ลบคิวงานไม่สำเร็จ: ' + error.message, 'error')
       return
     }
     setBookings((prev) => prev.filter((b) => b.id !== bookingId))
     setInstallments((prev) => prev.filter((i) => i.booking_id !== bookingId))
     setExpenses((prev) => prev.filter((e) => e.booking_id !== bookingId))
+    addToast('ลบคิวงานเรียบร้อยแล้ว', 'info')
   }
 
   const handleStatusChange = async (bookingId, newStatus) => {
@@ -315,8 +344,10 @@ export default function App() {
       .update({ status: newStatus })
       .eq('id', bookingId)
     if (error) {
-      alert('อัปเดตสถานะไม่สำเร็จ: ' + error.message)
+      addToast('อัปเดตสถานะไม่สำเร็จ: ' + error.message, 'error')
       fetchAllData(session?.user?.id)
+    } else {
+      addToast('อัปเดตสถานะงานแล้ว')
     }
   }
 
@@ -331,7 +362,9 @@ export default function App() {
       .update({ wht_50tawi_received: received })
       .eq('id', instId)
     if (error) {
-      alert('อัปเดตสถานะ 50 ทวิ ไม่สำเร็จ: ' + error.message)
+      addToast('อัปเดตสถานะ 50 ทวิ ไม่สำเร็จ: ' + error.message, 'error')
+    } else {
+      addToast(received ? 'บันทึกว่าได้รับใบ 50 ทวิ แล้ว' : 'เปลี่ยนเป็นรอใบ 50 ทวิ')
     }
   }
 
@@ -438,6 +471,7 @@ export default function App() {
     }
 
     await fetchAllData(userId)
+    addToast('นำเข้าข้อมูลสำรอง (JSON) เรียบร้อยแล้ว')
   }
 
   if (authLoading) {
@@ -477,6 +511,20 @@ export default function App() {
           </div>
         ) : (
           <>
+            {(activeTab === 'calendar' || activeTab === 'kanban') && (
+              <UrgentAlertsBanner
+                bookings={bookings}
+                onSelectBooking={(b) =>
+                  setBookingModal({
+                    isOpen: true,
+                    booking: b,
+                    defaultDate: null,
+                    defaultCustomerId: null,
+                  })
+                }
+              />
+            )}
+
             {activeTab === 'calendar' && (
               <CalendarModule
                 bookings={bookings}
@@ -517,63 +565,65 @@ export default function App() {
               />
             )}
 
-            {activeTab === 'finance' && (
-              <FinanceModule
-                bookings={bookings}
-                customers={customers}
-                installments={installments}
-                expenses={expenses}
-                onToggle50Tawi={handleToggle50Tawi}
-                onSelectBooking={(b) =>
-                  setBookingModal({
-                    isOpen: true,
-                    booking: b,
-                    defaultDate: null,
-                    defaultCustomerId: null,
-                  })
-                }
-              />
-            )}
+            <Suspense fallback={<ModuleLoader />}>
+              {activeTab === 'finance' && (
+                <FinanceModule
+                  bookings={bookings}
+                  customers={customers}
+                  installments={installments}
+                  expenses={expenses}
+                  onToggle50Tawi={handleToggle50Tawi}
+                  onSelectBooking={(b) =>
+                    setBookingModal({
+                      isOpen: true,
+                      booking: b,
+                      defaultDate: null,
+                      defaultCustomerId: null,
+                    })
+                  }
+                />
+              )}
 
-            {activeTab === 'crm' && (
-              <CrmListModule
-                bookings={bookings}
-                customers={customers}
-                installments={installments}
-                expenses={expenses}
-                onSelectBooking={(b) =>
-                  setBookingModal({
-                    isOpen: true,
-                    booking: b,
-                    defaultDate: null,
-                    defaultCustomerId: null,
-                  })
-                }
-                onNewBookingForCustomer={(custId) =>
-                  setBookingModal({
-                    isOpen: true,
-                    booking: null,
-                    defaultDate: new Date().toISOString().slice(0, 10),
-                    defaultCustomerId: custId,
-                  })
-                }
-                onOpenConfirmationCard={(b) => setConfirmCardBooking(b)}
-                onOpenAccountingDoc={(b) => setAccountingDocBooking(b)}
-                onSaveCustomer={handleSaveCustomer}
-              />
-            )}
+              {activeTab === 'crm' && (
+                <CrmListModule
+                  bookings={bookings}
+                  customers={customers}
+                  installments={installments}
+                  expenses={expenses}
+                  onSelectBooking={(b) =>
+                    setBookingModal({
+                      isOpen: true,
+                      booking: b,
+                      defaultDate: null,
+                      defaultCustomerId: null,
+                    })
+                  }
+                  onNewBookingForCustomer={(custId) =>
+                    setBookingModal({
+                      isOpen: true,
+                      booking: null,
+                      defaultDate: new Date().toISOString().slice(0, 10),
+                      defaultCustomerId: custId,
+                    })
+                  }
+                  onOpenConfirmationCard={(b) => setConfirmCardBooking(b)}
+                  onOpenAccountingDoc={(b) => setAccountingDocBooking(b)}
+                  onSaveCustomer={handleSaveCustomer}
+                />
+              )}
 
-            {activeTab === 'settings' && (
-              <SettingsModule
-                settings={settings}
-                customers={customers}
-                bookings={bookings}
-                installments={installments}
-                expenses={expenses}
-                onSaveSettings={handleSaveSettings}
-                onImportJsonBackup={handleImportJsonBackup}
-              />
-            )}
+              {activeTab === 'settings' && (
+                <SettingsModule
+                  settings={settings}
+                  customers={customers}
+                  bookings={bookings}
+                  installments={installments}
+                  expenses={expenses}
+                  onSaveSettings={handleSaveSettings}
+                  onImportJsonBackup={handleImportJsonBackup}
+                />
+              )}
+            </Suspense>
           </>
         )}
       </Layout>
@@ -612,30 +662,35 @@ export default function App() {
         onOpenAccountingDoc={(b) => setAccountingDocBooking(b)}
       />
 
-      {/* Confirmation Card (1080x1350 JPEG) */}
-      <ConfirmationCardModal
-        booking={confirmCardBooking}
-        customer={
-          confirmCardBooking
-            ? customerMap[confirmCardBooking.customer_id]
-            : null
-        }
-        installments={installments}
-        settings={settings}
-        onClose={() => setConfirmCardBooking(null)}
-      />
+      <Suspense fallback={null}>
+        {/* Confirmation Card (1080x1350 JPEG) */}
+        {confirmCardBooking && (
+          <ConfirmationCardModal
+            booking={confirmCardBooking}
+            customer={customerMap[confirmCardBooking.customer_id]}
+            installments={installments}
+            settings={settings}
+            onClose={() => setConfirmCardBooking(null)}
+          />
+        )}
 
-      {/* Accounting Doc (A4 Print/PDF) */}
-      <AccountingDocModal
-        booking={accountingDocBooking}
-        customer={
-          accountingDocBooking
-            ? customerMap[accountingDocBooking.customer_id]
-            : null
+        {/* Accounting Doc (A4 Print/PDF) */}
+        {accountingDocBooking && (
+          <AccountingDocModal
+            booking={accountingDocBooking}
+            customer={customerMap[accountingDocBooking.customer_id]}
+            installments={installments}
+            settings={settings}
+            onClose={() => setAccountingDocBooking(null)}
+          />
+        )}
+      </Suspense>
+
+      <ToastContainer
+        toasts={toasts}
+        onDismiss={(id) =>
+          setToasts((prev) => prev.filter((t) => t.id !== id))
         }
-        installments={installments}
-        settings={settings}
-        onClose={() => setAccountingDocBooking(null)}
       />
     </>
   )

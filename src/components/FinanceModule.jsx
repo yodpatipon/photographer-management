@@ -18,7 +18,10 @@ import {
   CheckCircle2,
   Circle,
   Filter,
+  Calculator,
+  BarChart3,
 } from 'lucide-react'
+import TaxCalculatorPanel from './TaxCalculatorPanel'
 import { THAI_MONTHS, THAI_MONTHS_SHORT, EXPENSE_CATEGORY_MAP } from '../lib/constants'
 import {
   calculateBookingTax,
@@ -39,6 +42,7 @@ export default function FinanceModule({
   const currentYear = new Date().getFullYear()
   const [selectedYear, setSelectedYear] = useState(currentYear)
   const [selectedMonth, setSelectedMonth] = useState(null) // null = all 12 months, 0..11 = specific month
+  const [financeSubTab, setFinanceSubTab] = useState('overview') // 'overview' | 'tax'
 
   const bookingMap = useMemo(
     () => Object.fromEntries(bookings.map((b) => [b.id, b])),
@@ -213,17 +217,68 @@ export default function FinanceModule({
     })
   }, [installments, bookingMap, selectedYear, selectedMonth])
 
+  const annualTaxTotals = useMemo(() => {
+    const annualRevenue = round2(
+      monthlyData.reduce((s, m) => s + m.รายได้สุทธิ, 0)
+    )
+    const annualExpenses = round2(monthlyData.reduce((s, m) => s + m.ต้นทุน, 0))
+    const annualGross = round2(
+      monthlyData.reduce((s, m) => s + m.ยอดรับรวมVAT, 0)
+    )
+    const annualOutputVat = round2(Math.max(0, annualGross - annualRevenue))
+    let annualWht3 = 0
+    bookings.forEach((b) => {
+      if (b.start_date?.startsWith(`${selectedYear}-`) && b.has_wht_3) {
+        annualWht3 = round2(annualWht3 + calculateBookingTax(b).wht)
+      }
+    })
+    return {
+      annualRevenue,
+      annualExpenses,
+      annualOutputVat,
+      annualWht3,
+    }
+  }, [monthlyData, bookings, selectedYear])
+
   return (
     <div className="space-y-6">
       {/* Header & Filters */}
-      <div className="bg-white rounded-2xl border border-slate-200 p-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 shadow-xs">
-        <div>
-          <h1 className="font-display text-xl font-bold text-slate-900">
-            การเงิน รายได้ และภาษี (Cash Basis)
-          </h1>
-          <p className="text-xs text-slate-500">
-            คำนวณรายได้จากงวดที่รับเงินจริงตามวันที่ชำระ (ไม่รวม VAT) หักต้นทุนและค่าตัวทีมงาน
-          </p>
+      <div className="bg-white rounded-2xl border border-slate-200 p-4 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3 shadow-xs">
+        <div className="space-y-2">
+          <div>
+            <h1 className="font-display text-xl font-bold text-slate-900">
+              การเงิน รายได้ และภาษี (Cash Basis)
+            </h1>
+            <p className="text-xs text-slate-500">
+              คำนวณรายได้จากงวดที่รับเงินจริงตามวันที่ชำระ (ไม่รวม VAT) หักต้นทุนและค่าตัวทีมงาน
+            </p>
+          </div>
+          <div className="flex items-center gap-1.5 bg-slate-100 p-1 rounded-xl w-fit">
+            <button
+              type="button"
+              onClick={() => setFinanceSubTab('overview')}
+              className={`px-3.5 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition cursor-pointer ${
+                financeSubTab === 'overview'
+                  ? 'bg-white text-slate-900 shadow-xs'
+                  : 'text-slate-600 hover:text-slate-900'
+              }`}
+            >
+              <BarChart3 className="w-3.5 h-3.5" />
+              <span>ภาพรวม &amp; 50 ทวิ</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setFinanceSubTab('tax')}
+              className={`px-3.5 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition cursor-pointer ${
+                financeSubTab === 'tax'
+                  ? 'bg-white text-amber-700 shadow-xs'
+                  : 'text-slate-600 hover:text-slate-900'
+              }`}
+            >
+              <Calculator className="w-3.5 h-3.5" />
+              <span>คำนวณภาษี ภ.ง.ด.90 / VAT</span>
+            </button>
+          </div>
         </div>
 
         <div className="flex items-center gap-2 flex-wrap">
@@ -243,24 +298,37 @@ export default function FinanceModule({
             ))}
           </select>
 
-          <select
-            value={selectedMonth === null ? 'all' : selectedMonth}
-            onChange={(e) =>
-              setSelectedMonth(
-                e.target.value === 'all' ? null : Number(e.target.value)
-              )
-            }
-            className="px-3 py-1.5 rounded-xl border border-slate-300 bg-white text-sm font-medium text-slate-800 outline-none focus:border-amber-500"
-          >
-            <option value="all">ทุกเดือน (ทั้งปี)</option>
-            {THAI_MONTHS.map((m, idx) => (
-              <option key={m} value={idx}>
-                {m}
-              </option>
-            ))}
-          </select>
+          {financeSubTab === 'overview' && (
+            <select
+              value={selectedMonth === null ? 'all' : selectedMonth}
+              onChange={(e) =>
+                setSelectedMonth(
+                  e.target.value === 'all' ? null : Number(e.target.value)
+                )
+              }
+              className="px-3 py-1.5 rounded-xl border border-slate-300 bg-white text-sm font-medium text-slate-800 outline-none focus:border-amber-500"
+            >
+              <option value="all">ทุกเดือน (ทั้งปี)</option>
+              {THAI_MONTHS.map((m, idx) => (
+                <option key={m} value={idx}>
+                  {m}
+                </option>
+              ))}
+            </select>
+          )}
         </div>
       </div>
+
+      {financeSubTab === 'tax' ? (
+        <TaxCalculatorPanel
+          selectedYear={selectedYear}
+          systemRevenue={annualTaxTotals.annualRevenue}
+          systemExpenses={annualTaxTotals.annualExpenses}
+          systemWht3={annualTaxTotals.annualWht3}
+          systemOutputVat={annualTaxTotals.annualOutputVat}
+        />
+      ) : (
+        <>
 
       {/* KPI Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-5 gap-4">
@@ -530,6 +598,8 @@ export default function FinanceModule({
           )}
         </div>
       </div>
+        </>
+      )}
     </div>
   )
 }
