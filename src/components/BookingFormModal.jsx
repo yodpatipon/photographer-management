@@ -17,6 +17,7 @@ import {
 } from 'lucide-react'
 import {
   BOOKING_STATUSES,
+  DEFAULT_SERVICE_PACKAGES,
   DEFAULT_STUDIO_GEAR,
   EXPENSE_CATEGORIES,
   JOB_TYPES,
@@ -349,6 +350,37 @@ export default function BookingFormModal({
           {/* TAB 1: GENERAL & LOCATION */}
           {innerTab === 'general' && (
             <div className="space-y-4">
+              {/* Quick Package Selector */}
+              {!booking && (
+                <div className="p-3 rounded-xl bg-amber-50/70 border border-amber-200 space-y-2">
+                  <p className="text-[11px] font-bold text-amber-900">
+                    เลือกแพ็กเกจด่วน (กรอกประเภท เวลา และราคาให้อัตโนมัติ):
+                  </p>
+                  <div className="flex flex-wrap gap-1.5">
+                    {DEFAULT_SERVICE_PACKAGES.map((pkg) => (
+                      <button
+                        key={pkg.id}
+                        type="button"
+                        onClick={() =>
+                          setForm((f) => ({
+                            ...f,
+                            title: f.title || pkg.name,
+                            job_type: pkg.job_type,
+                            total_price: pkg.price,
+                            is_all_day: false,
+                            start_time: pkg.start_time,
+                            end_time: pkg.end_time,
+                          }))
+                        }
+                        className="px-2.5 py-1 rounded-lg bg-white hover:bg-amber-100 border border-amber-200 text-[11px] font-medium text-slate-800 cursor-pointer transition"
+                      >
+                        {pkg.name} • {formatBaht(pkg.price)}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )}
+
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                 <div className="sm:col-span-2">
                   <label className="block text-xs font-medium text-slate-600 mb-1">
