@@ -39,6 +39,7 @@ export default function BookingFormModal({
   onSave,
   onDelete,
   onQuickCreateCustomer,
+  onSaveQuickPackage,
   onOpenConfirmationCard,
   onOpenAccountingDoc,
 }) {
@@ -48,6 +49,15 @@ export default function BookingFormModal({
   const [quickCustName, setQuickCustName] = useState('')
   const [quickCustPhone, setQuickCustPhone] = useState('')
   const [newGearText, setNewGearText] = useState('')
+  const [showNewPkgForm, setShowNewPkgForm] = useState(false)
+  const [savingPkg, setSavingPkg] = useState(false)
+  const [newPkg, setNewPkg] = useState({
+    name: '',
+    job_type: 'Portrait',
+    price: '',
+    start_time: '09:00',
+    end_time: '12:00',
+  })
 
   const [form, setForm] = useState({
     id: null,
@@ -351,35 +361,151 @@ export default function BookingFormModal({
           {innerTab === 'general' && (
             <div className="space-y-4">
               {/* Quick Package Selector */}
-              {!booking && (
-                <div className="p-3 rounded-xl bg-amber-50/70 border border-amber-200 space-y-2">
+              <div className="p-3 rounded-xl bg-amber-50/70 border border-amber-200 space-y-2">
+                <div className="flex items-center justify-between gap-2">
                   <p className="text-[11px] font-bold text-amber-900">
                     เลือกแพ็กเกจด่วน (กรอกประเภท เวลา และราคาให้อัตโนมัติ):
                   </p>
-                  <div className="flex flex-wrap gap-1.5">
-                    {DEFAULT_SERVICE_PACKAGES.map((pkg) => (
-                      <button
-                        key={pkg.id}
-                        type="button"
-                        onClick={() =>
-                          setForm((f) => ({
-                            ...f,
-                            title: f.title || pkg.name,
-                            job_type: pkg.job_type,
-                            total_price: pkg.price,
-                            is_all_day: false,
-                            start_time: pkg.start_time,
-                            end_time: pkg.end_time,
+                  <button
+                    type="button"
+                    onClick={() => setShowNewPkgForm((v) => !v)}
+                    className="px-2.5 py-1 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 text-[11px] font-bold flex items-center gap-1 cursor-pointer shrink-0"
+                  >
+                    <Plus className="w-3 h-3" />
+                    <span>สร้างแพ็กเกจด่วน</span>
+                  </button>
+                </div>
+
+                {showNewPkgForm && (
+                  <div className="p-2.5 rounded-xl bg-white border border-amber-200 grid grid-cols-1 sm:grid-cols-6 gap-2">
+                    <input
+                      type="text"
+                      value={newPkg.name}
+                      onChange={(e) =>
+                        setNewPkg((p) => ({ ...p, name: e.target.value }))
+                      }
+                      placeholder="ชื่อแพ็กเกจ *"
+                      className="sm:col-span-2 px-2.5 py-1.5 rounded-lg border border-slate-300 text-xs"
+                    />
+                    <select
+                      value={newPkg.job_type}
+                      onChange={(e) =>
+                        setNewPkg((p) => ({ ...p, job_type: e.target.value }))
+                      }
+                      className="px-2.5 py-1.5 rounded-lg border border-slate-300 text-xs bg-white"
+                    >
+                      {JOB_TYPES.map((t) => (
+                        <option key={t} value={t}>
+                          {t}
+                        </option>
+                      ))}
+                    </select>
+                    <input
+                      type="number"
+                      min="0"
+                      value={newPkg.price}
+                      onChange={(e) =>
+                        setNewPkg((p) => ({ ...p, price: e.target.value }))
+                      }
+                      placeholder="ราคา (บาท)"
+                      className="px-2.5 py-1.5 rounded-lg border border-slate-300 text-xs"
+                    />
+                    <div className="flex items-center gap-1">
+                      <input
+                        type="time"
+                        value={newPkg.start_time}
+                        onChange={(e) =>
+                          setNewPkg((p) => ({
+                            ...p,
+                            start_time: e.target.value,
                           }))
                         }
-                        className="px-2.5 py-1 rounded-lg bg-white hover:bg-amber-100 border border-amber-200 text-[11px] font-medium text-slate-800 cursor-pointer transition"
-                      >
-                        {pkg.name} • {formatBaht(pkg.price)}
-                      </button>
-                    ))}
+                        className="w-full px-1.5 py-1.5 rounded-lg border border-slate-300 text-[11px]"
+                      />
+                      <input
+                        type="time"
+                        value={newPkg.end_time}
+                        onChange={(e) =>
+                          setNewPkg((p) => ({
+                            ...p,
+                            end_time: e.target.value,
+                          }))
+                        }
+                        className="w-full px-1.5 py-1.5 rounded-lg border border-slate-300 text-[11px]"
+                      />
+                    </div>
+                    <button
+                      type="button"
+                      disabled={savingPkg || !newPkg.name.trim()}
+                      onClick={async () => {
+                        if (!newPkg.name.trim() || !onSaveQuickPackage) return
+                        setSavingPkg(true)
+                        try {
+                          const pkgItem = {
+                            id: `custom-${Date.now()}`,
+                            name: newPkg.name.trim(),
+                            job_type: newPkg.job_type,
+                            price: Number(newPkg.price || 0),
+                            start_time: newPkg.start_time || '09:00',
+                            end_time: newPkg.end_time || '12:00',
+                          }
+                          await onSaveQuickPackage(pkgItem)
+                          setForm((f) => ({
+                            ...f,
+                            title: f.title || pkgItem.name,
+                            job_type: pkgItem.job_type,
+                            total_price: pkgItem.price,
+                            is_all_day: false,
+                            start_time: pkgItem.start_time,
+                            end_time: pkgItem.end_time,
+                          }))
+                          setNewPkg({
+                            name: '',
+                            job_type: 'Portrait',
+                            price: '',
+                            start_time: '09:00',
+                            end_time: '12:00',
+                          })
+                          setShowNewPkgForm(false)
+                        } finally {
+                          setSavingPkg(false)
+                        }
+                      }}
+                      className="px-2.5 py-1.5 rounded-lg bg-slate-900 text-white text-xs font-semibold cursor-pointer disabled:opacity-50"
+                    >
+                      {savingPkg ? 'บันทึก...' : 'บันทึก & ใช้'}
+                    </button>
                   </div>
+                )}
+
+                <div className="flex flex-wrap gap-1.5">
+                  {[
+                    ...DEFAULT_SERVICE_PACKAGES,
+                    ...(Array.isArray(settings?.service_packages)
+                      ? settings.service_packages
+                      : []),
+                  ].map((pkg) => (
+                    <button
+                      key={pkg.id}
+                      type="button"
+                      onClick={() =>
+                        setForm((f) => ({
+                          ...f,
+                          title: f.title || pkg.name,
+                          job_type: pkg.job_type,
+                          total_price: pkg.price,
+                          is_all_day: false,
+                          start_time: pkg.start_time,
+                          end_time: pkg.end_time,
+                        }))
+                      }
+                      className="px-2.5 py-1 rounded-lg bg-white hover:bg-amber-100 border border-amber-200 text-[11px] font-medium text-slate-800 cursor-pointer transition"
+                    >
+                      {pkg.name} • {formatBaht(pkg.price)}
+                    </button>
+                  ))}
                 </div>
-              )}
+              </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                 <div className="sm:col-span-2">

@@ -169,6 +169,8 @@ export default function App() {
       bank_account_name: form.bank_account_name,
       logo_url: form.logo_url,
       default_gear_list: form.default_gear_list,
+      service_packages:
+        form.service_packages ?? settings?.service_packages ?? [],
     }
     const { data, error } = await supabase
       .from('user_settings')
@@ -183,21 +185,84 @@ export default function App() {
     addToast('บันทึกข้อมูลสตูดิโอเรียบร้อยแล้ว')
   }
 
-  // Create Customer
+  // Save Custom Quick Package
+  const handleSaveQuickPackage = async (pkg) => {
+    const userId = session?.user?.id
+    if (!userId) return
+    const nextPackages = [
+      ...(Array.isArray(settings?.service_packages)
+        ? settings.service_packages
+        : []),
+      pkg,
+    ]
+    const payload = {
+      user_id: userId,
+      studio_name: settings?.studio_name || '',
+      owner_name: settings?.owner_name || '',
+      phone: settings?.phone || '',
+      line_id: settings?.line_id || '',
+      ig_handle: settings?.ig_handle || '',
+      tax_id: settings?.tax_id || '',
+      address: settings?.address || '',
+      bank_name: settings?.bank_name || '',
+      bank_account_no: settings?.bank_account_no || '',
+      bank_account_name: settings?.bank_account_name || '',
+      logo_url: settings?.logo_url || '',
+      default_gear_list: settings?.default_gear_list || [],
+      service_packages: nextPackages,
+    }
+    const { data, error } = await supabase
+      .from('user_settings')
+      .upsert(payload, { onConflict: 'user_id' })
+      .select()
+      .single()
+    if (error) {
+      addToast('บันทึกแพ็กเกจด่วนไม่สำเร็จ: ' + error.message, 'error')
+      return
+    }
+    setSettings(data)
+    addToast(`บันทึกแพ็กเกจด่วน "${pkg.name}" เรียบร้อยแล้ว`)
+  }
+
+  // Create or Update Customer
   const handleSaveCustomer = async (cust) => {
     const userId = session?.user?.id
     if (!userId) return null
+
+    const payload = {
+      name: cust.name,
+      contact_channel: cust.contact_channel || 'Line',
+      phone: cust.phone || '',
+      instagram: cust.instagram || '',
+      facebook: cust.facebook || '',
+      email: cust.email || '',
+      tax_id: cust.tax_id || '',
+      address: cust.address || '',
+      notes: cust.notes || '',
+    }
+
+    if (cust.id) {
+      const { data, error } = await supabase
+        .from('customers')
+        .update(payload)
+        .eq('id', cust.id)
+        .eq('user_id', userId)
+        .select()
+        .single()
+      if (error) {
+        addToast('แก้ไขข้อมูลลูกค้าไม่สำเร็จ: ' + error.message, 'error')
+        return null
+      }
+      setCustomers((prev) => prev.map((c) => (c.id === data.id ? data : c)))
+      addToast(`อัปเดตข้อมูล "${data.name}" เรียบร้อยแล้ว`)
+      return data
+    }
+
     const { data, error } = await supabase
       .from('customers')
       .insert({
         user_id: userId,
-        name: cust.name,
-        contact_channel: cust.contact_channel || 'Line',
-        phone: cust.phone || '',
-        email: cust.email || '',
-        tax_id: cust.tax_id || '',
-        address: cust.address || '',
-        notes: cust.notes || '',
+        ...payload,
       })
       .select()
       .single()
@@ -658,6 +723,7 @@ export default function App() {
         onSave={handleSaveBooking}
         onDelete={handleDeleteBooking}
         onQuickCreateCustomer={handleSaveCustomer}
+        onSaveQuickPackage={handleSaveQuickPackage}
         onOpenConfirmationCard={(b) => setConfirmCardBooking(b)}
         onOpenAccountingDoc={(b) => setAccountingDocBooking(b)}
       />
