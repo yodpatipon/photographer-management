@@ -1,12 +1,27 @@
 @import "tailwindcss";
 
 @layer base {
+  html {
+    scroll-behavior: smooth;
+    -webkit-tap-highlight-color: transparent;
+  }
+
   body {
     font-family: 'Noto Sans Thai', 'Prompt', system-ui, -apple-system, sans-serif;
+    background-color: #f8fafc;
+    background-image:
+      radial-gradient(at 0% 0%, rgba(245, 158, 11, 0.05) 0px, transparent 50%),
+      radial-gradient(at 100% 0%, rgba(14, 165, 233, 0.04) 0px, transparent 50%);
+    background-attachment: fixed;
   }
 
   h1, h2, h3, .font-display {
     font-family: 'Prompt', 'Noto Sans Thai', system-ui, sans-serif;
+  }
+
+  ::selection {
+    background-color: rgba(245, 158, 11, 0.25);
+    color: #0f172a;
   }
 }
 
@@ -14,10 +29,41 @@
   font-variant-numeric: tabular-nums;
 }
 
-/* Custom scrollbar */
+/* Smooth subtle animations */
+@keyframes fadeUp {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes modalIn {
+  from {
+    opacity: 0;
+    transform: scale(0.97) translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+
+.animate-fade-up {
+  animation: fadeUp 0.24s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.animate-modal-in {
+  animation: modalIn 0.2s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+/* Custom sleek scrollbar */
 ::-webkit-scrollbar {
-  width: 6px;
-  height: 6px;
+  width: 7px;
+  height: 7px;
 }
 ::-webkit-scrollbar-track {
   background: transparent;
@@ -25,12 +71,21 @@
 ::-webkit-scrollbar-thumb {
   background: #cbd5e1;
   border-radius: 9999px;
+  border: 2px solid transparent;
+  background-clip: padding-box;
 }
 ::-webkit-scrollbar-thumb:hover {
   background: #94a3b8;
+  border: 2px solid transparent;
+  background-clip: padding-box;
 }
 
-/* Print styles for A4 Accounting Documents */
+/* Safe area helper for mobile bottom nav */
+.pb-safe {
+  padding-bottom: max(0.375rem, env(safe-area-inset-bottom));
+}
+
+/* Print styles for A4 Accounting & Tax Documents */
 @media print {
   @page {
     size: A4 portrait;
@@ -39,6 +94,7 @@
 
   body {
     background: #ffffff !important;
+    background-image: none !important;
     color: #000000 !important;
   }
 
