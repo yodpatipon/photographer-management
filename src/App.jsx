@@ -549,6 +549,50 @@ export default function App() {
     addToast('นำเข้าข้อมูลสำรอง (JSON) เรียบร้อยแล้ว')
   }
 
+  // Live sidebar badge counts (memoized O(N))
+  const navBadges = useMemo(() => {
+    const upcomingCount = bookings.filter(
+      (b) => b.status === 'waiting_deposit' || b.status === 'confirmed'
+    ).length
+    const incompleteCount = bookings.filter(
+      (b) => b.status !== 'delivered'
+    ).length
+    return {
+      calendar: upcomingCount,
+      kanban: incompleteCount,
+      crm: incompleteCount,
+    }
+  }, [bookings])
+
+  // Quick keyboard shortcut: press 'N' outside inputs to create a new booking
+  useEffect(() => {
+    const onKeyDown = (e) => {
+      if (
+        !session ||
+        bookingModal.isOpen ||
+        confirmCardBooking ||
+        accountingDocBooking
+      ) {
+        return
+      }
+      const tag = (e.target?.tagName || '').toLowerCase()
+      if (tag === 'input' || tag === 'textarea' || tag === 'select' || e.target?.isContentEditable) {
+        return
+      }
+      if ((e.key === 'n' || e.key === 'N') && !e.metaKey && !e.ctrlKey && !e.altKey) {
+        e.preventDefault()
+        setBookingModal({
+          isOpen: true,
+          booking: null,
+          defaultDate: new Date().toISOString().slice(0, 10),
+          defaultCustomerId: null,
+        })
+      }
+    }
+    window.addEventListener('keydown', onKeyDown)
+    return () => window.removeEventListener('keydown', onKeyDown)
+  }, [session, bookingModal.isOpen, confirmCardBooking, accountingDocBooking])
+
   if (authLoading) {
     return (
       <div className="min-h-screen bg-slate-950 flex items-center justify-center text-white gap-2">
@@ -578,6 +622,7 @@ export default function App() {
         onLogout={handleLogout}
         userEmail={session.user.email}
         studioName={settings?.studio_name}
+        navBadges={navBadges}
       >
         {dataLoading && bookings.length === 0 ? (
           <div className="py-24 flex flex-col items-center justify-center gap-2 text-slate-500 text-sm">
@@ -586,9 +631,11 @@ export default function App() {
           </div>
         ) : (
           <ErrorBoundary key={activeTab}>
+            <div className="animate-fade-up">
             {(activeTab === 'calendar' || activeTab === 'kanban') && (
               <UrgentAlertsBanner
                 bookings={bookings}
+                installments={installments}
                 onSelectBooking={(b) =>
                   setBookingModal({
                     isOpen: true,
@@ -700,6 +747,7 @@ export default function App() {
                 />
               )}
             </Suspense>
+            </div>
           </ErrorBoundary>
         )}
       </Layout>
