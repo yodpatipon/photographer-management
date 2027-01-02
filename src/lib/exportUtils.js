@@ -1,5 +1,10 @@
 import { THAI_MONTHS } from './constants'
-import { calculateBookingTax, formatBaht, formatThaiDate } from './finance'
+import {
+  calculateBookingTax,
+  formatThaiDate,
+  getPreVatAmount,
+  round2,
+} from './finance'
 
 /**
  * Compute free dates in a given month (monthIndex: 0..11) and format a Thai message.
@@ -145,6 +150,123 @@ export function downloadAccountingCsv({
   a.download = `photo-booking-accounting-${new Date().toISOString().slice(0, 10)}.csv`
   a.click()
   URL.revokeObjectURL(url)
+}
+
+/**
+ * Export Annual Personal Income Tax Filing CSV (Cash Basis) with UTF-8 BOM (\uFEFF)
+ * Contains booking name, paid amount, and payment date for each received transfer in the year.
+ */
+export function downloadAnnualTaxCsv({
+  year,
+  bookings = [],
+  customers = [],
+  installments = [],
+}) {
+  const bookingMap = Object.fromEntries(bookings.map((b) => [b.id, b]))
+  const customerMap = Object.fromEntries(customers.map((c) => [c.id, c]))
+
+  const escapeCsv = (val) => {
+    const str = String(val ?? '')
+    if (str.includes(',') || str.includes('"') || str.includes('\n')) {
+      return `"${str.replace(/"/g, '""')}"`
+    }
+    return str
+  }
+
+  const paidInYear = installments
+    .filter((i) => i.is_paid && i.paid_date && i.paid_date.startsWith(`${year}-`))
+    .sort((a, b) => a.paid_date.localeCompare(b.paid_date))
+
+  const headers = [
+    'ลำดับ',
+    'วันที่โอนเงิน',
+    'วันที่โอน (ไทย)',
+    'เดือนภาษี',
+    'รหัสคิว',
+    'ชื่องาน',
+    'ประเภทงาน',
+    'ชื่อลูกค้า',
+    'รายการงวดชำระ',
+    'ช่องทางรับเงิน',
+    'ยอดเงินที่โอน (บาท)',
+    'รายได้สุทธิไม่รวม VAT (บาท)',
+    'งานนี้มีหัก ณ ที่จ่าย 3%',
+    'สถานะใบ 50 ทวิ',
+    'หมายเหตุ',
+  ]
+
+  let totalGross = 0
+  let totalPreVat = 0
+
+  const rows = paidInYear.map((inst, idx) => {
+    const b = bookingMap[inst.booking_id]
+    const cust = customerMap[b?.customer_id]
+    const gross = round2(Number(inst.amount || 0))
+    const preVat = round2(getPreVatAmount(inst.amount, b?.vat_mode || 'none'))
+    totalGross = round2(totalGross + gross)
+    totalPreVat = round2(totalPreVat + preVat)
+
+    const monthIdx = Number(inst.paid_date.slice(5, 7)) - 1
+    const monthLabel = THAI_MONTHS[monthIdx] || '-'
+
+    return [
+      idx + 1,
+      inst.paid_date,
+      formatThaiDate(inst.paid_date),
+      monthLabel,
+      b?.booking_code || '-',
+      b?.title || 'ไม่ระบุชื่องาน',
+      b?.job_type || '-',
+      cust?.name || '-',
+      inst.label || '-',
+      inst.payment_method || '-',
+      gross.toFixed(2),
+      preVat.toFixed(2),
+      b?.has_wht_3 ? 'ใช่ (3%)' : 'ไม่ใช่',
+      b?.has_wht_3
+        ? inst.wht_50tawi_received
+          ? 'ได้รับแล้ว'
+          : 'รอเอกสาร'
+        : '-',
+      inst.note || '',
+    ].map(escapeCsv)
+  })
+
+  const summaryRow = [
+    '',
+    '',
+    '',
+    '',
+    '',
+    `รวมทั้งปีภาษี พ.ศ. ${year + 543} (${paidInYear.length} รายการโอน)`,
+    '',
+    '',
+    '',
+    '',
+    totalGross.toFixed(2),
+    totalPreVat.toFixed(2),
+    '',
+    '',
+    '',
+  ].map(escapeCsv)
+
+  const csvContent =
+    '\uFEFF' +
+    [
+      headers.map(escapeCsv).join(','),
+      ...rows.map((r) => r.join(',')),
+      summaryRow.join(','),
+    ].join('\n')
+
+  const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' })
+  const url = URL.createObjectURL(blob)
+  const a = document.createElement('a')
+  a.href = url
+  a.download = `tax-income-${year + 543}-${year}.csv`
+  a.click()
+  URL.revokeObjectURL(url)
+
+  return paidInYear.length
 }
 
 /**

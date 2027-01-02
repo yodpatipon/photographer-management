@@ -158,9 +158,7 @@ export default function KanbanModule({
                 {stageBookings.map((b) => {
                   const cust = customerMap[b.customer_id]
                   const tax = calculateBookingTax(b)
-                  const paidSum = installments
-                    .filter((i) => i.booking_id === b.id && i.is_paid)
-                    .reduce((s, i) => s + Number(i.amount || 0), 0)
+                  const paidSum = paidByBooking[b.id] || 0
                   const remaining = Math.max(0, tax.netReceivable - paidSum)
 
                   const gear = Array.isArray(b.gear_checklist)
