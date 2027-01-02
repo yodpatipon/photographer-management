@@ -8,6 +8,7 @@ import KanbanModule from './components/KanbanModule'
 import BookingFormModal from './components/BookingFormModal'
 import UrgentAlertsBanner from './components/UrgentAlertsBanner'
 import ToastContainer from './components/ToastContainer'
+import ErrorBoundary from './components/ErrorBoundary'
 
 const FinanceModule = lazy(() => import('./components/FinanceModule'))
 const CrmListModule = lazy(() => import('./components/CrmListModule'))
@@ -67,6 +68,15 @@ export default function App() {
     setActiveTab(tab)
     window.location.hash = `#/${tab}`
   }
+
+  // Sync activeTab when user navigates via browser back/forward or URL hash
+  useEffect(() => {
+    const onHashChange = () => {
+      setActiveTab(getInitialTab())
+    }
+    window.addEventListener('hashchange', onHashChange)
+    return () => window.removeEventListener('hashchange', onHashChange)
+  }, [])
 
   // Listen to Supabase Auth state
   useEffect(() => {
@@ -575,7 +585,7 @@ export default function App() {
             <span>กำลังโหลดข้อมูลสตูดิโอ...</span>
           </div>
         ) : (
-          <>
+          <ErrorBoundary key={activeTab}>
             {(activeTab === 'calendar' || activeTab === 'kanban') && (
               <UrgentAlertsBanner
                 bookings={bookings}
@@ -689,7 +699,7 @@ export default function App() {
                 />
               )}
             </Suspense>
-          </>
+          </ErrorBoundary>
         )}
       </Layout>
 

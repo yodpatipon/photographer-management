@@ -27,6 +27,16 @@ export default function KanbanModule({
     [customers]
   )
 
+  const paidByBooking = useMemo(() => {
+    const map = {}
+    installments.forEach((i) => {
+      if (i.is_paid) {
+        map[i.booking_id] = (map[i.booking_id] || 0) + Number(i.amount || 0)
+      }
+    })
+    return map
+  }, [installments])
+
   const yearOptions = useMemo(() => {
     const years = new Set([new Date().getFullYear()])
     bookings.forEach((b) => {
