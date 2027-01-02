@@ -28,8 +28,10 @@ import {
   AlertCircle,
   ArrowUpRight,
   ArrowDownRight,
+  FileText,
 } from 'lucide-react'
 import TaxCalculatorPanel from './TaxCalculatorPanel'
+import AnnualTaxPdfModal from './AnnualTaxPdfModal'
 import {
   THAI_MONTHS,
   THAI_MONTHS_SHORT,
@@ -104,6 +106,7 @@ export default function FinanceModule({
   customers = [],
   installments = [],
   expenses = [],
+  settings,
   onToggle50Tawi,
   onSelectBooking,
 }) {
@@ -119,6 +122,7 @@ export default function FinanceModule({
   const [compareMonthA, setCompareMonthA] = useState(currentMonth)
   const [compareMonthB, setCompareMonthB] = useState(currentMonth)
   const [exportNotice, setExportNotice] = useState('')
+  const [showTaxPdfModal, setShowTaxPdfModal] = useState(false)
 
   const bookingMap = useMemo(
     () => Object.fromEntries(bookings.map((b) => [b.id, b])),
@@ -455,12 +459,22 @@ export default function FinanceModule({
 
             <button
               type="button"
+              onClick={() => setShowTaxPdfModal(true)}
+              className="px-3.5 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-bold flex items-center gap-1.5 cursor-pointer"
+              title="เปิดรายงาน A4 สำหรับพิมพ์หรือบันทึกเป็น PDF เพื่อยื่นภาษีประจำปี"
+            >
+              <FileText className="w-3.5 h-3.5" />
+              <span>Export PDF ภาษี {selectedYear + 543}</span>
+            </button>
+
+            <button
+              type="button"
               onClick={handleExportTaxCsv}
               className="px-3.5 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold flex items-center gap-1.5 cursor-pointer"
               title="ดาวน์โหลด CSV สำหรับยื่นภาษี (ชื่องาน, ยอดเงิน, วันที่โอนแต่ละครั้ง)"
             >
               <Download className="w-3.5 h-3.5" />
-              <span>Export ยื่นภาษี {selectedYear + 543}</span>
+              <span>CSV {selectedYear + 543}</span>
             </button>
           </div>
         </div>
@@ -1143,6 +1157,17 @@ export default function FinanceModule({
           </div>
         </>
       )}
+
+      <AnnualTaxPdfModal
+        isOpen={showTaxPdfModal}
+        year={selectedYear}
+        bookings={bookings}
+        customers={customers}
+        installments={installments}
+        settings={settings}
+        onClose={() => setShowTaxPdfModal(false)}
+        onExportCsv={handleExportTaxCsv}
+      />
     </div>
   )
 }

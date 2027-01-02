@@ -647,6 +647,7 @@ export default function App() {
                   customers={customers}
                   installments={installments}
                   expenses={expenses}
+                  settings={settings}
                   onToggle50Tawi={handleToggle50Tawi}
                   onSelectBooking={(b) =>
                     setBookingModal({
