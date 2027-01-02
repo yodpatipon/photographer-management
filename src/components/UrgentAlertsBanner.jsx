@@ -19,6 +19,7 @@ export default function UrgentAlertsBanner({
   bookings = [],
   installments = [],
   onSelectBooking,
+  hideDeposit = false,
 }) {
   const [expandedKey, setExpandedKey] = useState(null) // 'upcoming' | 'due' | 'deposit' | null
 
@@ -117,10 +118,12 @@ export default function UrgentAlertsBanner({
       }
     }, [bookings, installments])
 
+  const showDeposits = !hideDeposit && overdueDepositItems.length > 0
+
   if (
     upcomingJobs.length === 0 &&
     overdueDeliveryJobs.length === 0 &&
-    overdueDepositItems.length === 0
+    !showDeposits
   ) {
     return null
   }
@@ -198,7 +201,7 @@ export default function UrgentAlertsBanner({
         )}
 
         {/* Card 3: Overdue / Waiting Deposits */}
-        {overdueDepositItems.length > 0 && (
+        {showDeposits && (
           <button
             type="button"
             onClick={() => toggle('deposit')}

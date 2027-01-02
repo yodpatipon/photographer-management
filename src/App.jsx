@@ -636,6 +636,7 @@ export default function App() {
               <UrgentAlertsBanner
                 bookings={bookings}
                 installments={installments}
+                hideDeposit={activeTab === 'calendar'}
                 onSelectBooking={(b) =>
                   setBookingModal({
                     isOpen: true,
@@ -651,6 +652,7 @@ export default function App() {
               <CalendarModule
                 bookings={bookings}
                 customers={customers}
+                installments={installments}
                 onSelectBooking={(b) =>
                   setBookingModal({
                     isOpen: true,
