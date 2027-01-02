@@ -7,7 +7,7 @@ import {
   Briefcase,
   PackageCheck,
 } from 'lucide-react'
-import { BOOKING_STATUSES } from '../lib/constants'
+import { BOOKING_STATUSES, THAI_MONTHS } from '../lib/constants'
 import { calculateBookingTax, formatBaht, formatThaiDate } from '../lib/finance'
 
 export default function KanbanModule({
@@ -19,11 +19,38 @@ export default function KanbanModule({
 }) {
   const [draggedId, setDraggedId] = useState(null)
   const [dragOverStage, setDragOverStage] = useState(null)
+  const [selectedYear, setSelectedYear] = useState('all')
+  const [selectedMonth, setSelectedMonth] = useState('all')
 
   const customerMap = useMemo(
     () => Object.fromEntries(customers.map((c) => [c.id, c])),
     [customers]
   )
+
+  const yearOptions = useMemo(() => {
+    const years = new Set([new Date().getFullYear()])
+    bookings.forEach((b) => {
+      if (b.start_date) {
+        const y = Number(b.start_date.slice(0, 4))
+        if (Number.isFinite(y)) years.add(y)
+      }
+    })
+    return Array.from(years).sort((a, b) => b - a)
+  }, [bookings])
+
+  const filteredBookings = useMemo(() => {
+    return bookings.filter((b) => {
+      if (!b.start_date) return selectedYear === 'all' && selectedMonth === 'all'
+      const [yStr, mStr] = b.start_date.split('-')
+      if (selectedYear !== 'all' && Number(yStr) !== Number(selectedYear)) {
+        return false
+      }
+      if (selectedMonth !== 'all' && Number(mStr) !== Number(selectedMonth)) {
+        return false
+      }
+      return true
+    })
+  }, [bookings, selectedYear, selectedMonth])
 
   const handleDrop = (stageKey) => {
     if (draggedId) {
@@ -35,7 +62,7 @@ export default function KanbanModule({
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+      <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
         <div>
           <h1 className="font-display text-xl font-bold text-slate-900">
             กระดานติดตามงาน (Kanban 7 ขั้นตอน)
@@ -44,11 +71,52 @@ export default function KanbanModule({
             ลากวางการ์ดเพื่อเปลี่ยนสถานะ หรือกดปุ่มลูกศรซ้าย/ขวาบนการ์ด • คลิกการ์ดเพื่อจัดการทีมงานและอุปกรณ์
           </p>
         </div>
+
+        <div className="flex flex-wrap items-center gap-2">
+          <select
+            value={selectedYear}
+            onChange={(e) => setSelectedYear(e.target.value)}
+            className="px-3 py-2 rounded-xl bg-white border border-slate-200 text-xs font-medium text-slate-700 outline-none focus:border-amber-400"
+          >
+            <option value="all">ทุกปี ({bookings.length})</option>
+            {yearOptions.map((y) => (
+              <option key={y} value={String(y)}>
+                ปี {y + 543} ({y})
+              </option>
+            ))}
+          </select>
+
+          <select
+            value={selectedMonth}
+            onChange={(e) => setSelectedMonth(e.target.value)}
+            className="px-3 py-2 rounded-xl bg-white border border-slate-200 text-xs font-medium text-slate-700 outline-none focus:border-amber-400"
+          >
+            <option value="all">ทุกเดือน</option>
+            {THAI_MONTHS.map((mName, idx) => (
+              <option key={mName} value={String(idx + 1)}>
+                {mName}
+              </option>
+            ))}
+          </select>
+
+          {(selectedYear !== 'all' || selectedMonth !== 'all') && (
+            <button
+              type="button"
+              onClick={() => {
+                setSelectedYear('all')
+                setSelectedMonth('all')
+              }}
+              className="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-xs font-medium text-slate-700 cursor-pointer"
+            >
+              ล้างตัวกรอง
+            </button>
+          )}
+        </div>
       </div>
 
       <div className="flex gap-4 overflow-x-auto pb-4 items-start">
         {BOOKING_STATUSES.map((stage, stageIdx) => {
-          const stageBookings = bookings.filter((b) => b.status === stage.key)
+          const stageBookings = filteredBookings.filter((b) => b.status === stage.key)
           const isOver = dragOverStage === stage.key
 
           return (

@@ -90,6 +90,30 @@ export default function CalendarModule({
 
   const todayStr = toDateStr(new Date())
 
+  // Upcoming / unshot jobs grouped by month & Buddhist year
+  const upcomingGrouped = useMemo(() => {
+    const unshot = bookings
+      .filter((b) => b.status === 'waiting_deposit' || b.status === 'confirmed')
+      .sort((a, b) => (a.start_date || '').localeCompare(b.start_date || ''))
+
+    const groups = new Map()
+    unshot.forEach((b) => {
+      const [yStr, mStr] = (b.start_date || '').split('-')
+      const y = Number(yStr)
+      const m = Number(mStr) - 1
+      const key = `${yStr}-${mStr}`
+      const label =
+        Number.isFinite(y) && Number.isFinite(m) && THAI_MONTHS[m]
+          ? `${THAI_MONTHS[m]} ${y + 543}`
+          : 'ไม่ระบุเดือน'
+      if (!groups.has(key)) {
+        groups.set(key, { key, label, items: [] })
+      }
+      groups.get(key).items.push(b)
+    })
+    return Array.from(groups.values())
+  }, [bookings])
+
   const handlePrev = () => {
     const next = new Date(cursorDate)
     if (viewMode === 'month') {
@@ -217,8 +241,11 @@ export default function CalendarModule({
         </span>
       </div>
 
-      {/* MONTH GRID VIEW */}
-      {viewMode === 'month' && (
+      {/* Calendar + Upcoming Side List */}
+      <div className="grid grid-cols-1 xl:grid-cols-[1fr_320px] gap-4 items-start">
+        <div className="min-w-0">
+          {/* MONTH GRID VIEW */}
+          {viewMode === 'month' && (
         <div className="bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-xs">
           <div className="grid grid-cols-7 border-b border-slate-200 bg-slate-50">
             {THAI_DAYS_SHORT.map((d) => (
@@ -476,6 +503,94 @@ export default function CalendarModule({
           </div>
         </div>
       )}
+        </div>
+
+        {/* Right Side Panel: Upcoming Unshot Jobs Grouped by Month */}
+        <aside className="bg-white rounded-2xl border border-slate-200 p-4 shadow-xs space-y-3 xl:sticky xl:top-4 max-h-[760px] overflow-y-auto">
+          <div className="flex items-center justify-between border-b border-slate-100 pb-2.5">
+            <div>
+              <h3 className="font-display font-bold text-sm text-slate-900 flex items-center gap-1.5">
+                <Clock className="w-4 h-4 text-amber-500" />
+                งานที่ยังไม่ถ่าย / กำลังจะมาถึง
+              </h3>
+              <p className="text-[11px] text-slate-500 mt-0.5">
+                สถานะรอมัดจำ &amp; คอนเฟิร์มแล้ว แยกตามเดือน
+              </p>
+            </div>
+            <span className="px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 text-xs font-bold tabular-nums">
+              {upcomingGrouped.reduce((acc, g) => acc + g.items.length, 0)}
+            </span>
+          </div>
+
+          {upcomingGrouped.length === 0 ? (
+            <div className="py-8 text-center text-xs text-slate-400">
+              ไม่มีคิวงานที่รอถ่ายในขณะนี้
+            </div>
+          ) : (
+            <div className="space-y-4">
+              {upcomingGrouped.map((group) => (
+                <div key={group.key} className="space-y-1.5">
+                  <div className="flex items-center justify-between px-1">
+                    <span className="text-xs font-bold text-slate-700">
+                      {group.label}
+                    </span>
+                    <span className="text-[11px] text-slate-400 tabular-nums">
+                      {group.items.length} งาน
+                    </span>
+                  </div>
+                  <div className="space-y-1.5">
+                    {group.items.map((b) => {
+                      const st = STATUS_MAP[b.status] || BOOKING_STATUSES[0]
+                      const custName = customerMap[b.customer_id]?.name
+                      const dayNum = (b.start_date || '').split('-')[2]
+                      const endDayNum = (b.end_date || '').split('-')[2]
+                      const dateBadge =
+                        b.end_date && b.end_date !== b.start_date
+                          ? `${Number(dayNum)}-${Number(endDayNum)}`
+                          : `${Number(dayNum)}`
+
+                      return (
+                        <button
+                          key={b.id}
+                          type="button"
+                          onClick={() => onSelectBooking(b)}
+                          className="w-full text-left p-2.5 rounded-xl border border-slate-200 hover:border-amber-300 hover:bg-amber-50/30 transition cursor-pointer flex items-start gap-2.5"
+                        >
+                          <div className="shrink-0 w-10 h-10 rounded-lg bg-slate-100 flex flex-col items-center justify-center text-slate-700">
+                            <span className="text-[10px] leading-none text-slate-400">
+                              วันที่
+                            </span>
+                            <span className="text-xs font-bold tabular-nums mt-0.5">
+                              {dateBadge}
+                            </span>
+                          </div>
+                          <div className="min-w-0 flex-1">
+                            <div className="flex items-center justify-between gap-1">
+                              <p className="text-xs font-semibold text-slate-900 truncate">
+                                {b.title}
+                              </p>
+                              <span
+                                className={`shrink-0 w-2 h-2 rounded-full ${st.dot}`}
+                                title={st.label}
+                              />
+                            </div>
+                            <p className="text-[11px] text-slate-500 truncate mt-0.5">
+                              {custName || 'ไม่ระบุลูกค้า'}
+                              {!b.is_all_day && b.start_time
+                                ? ` · ${b.start_time.slice(0, 5)}`
+                                : ' · เต็มวัน'}
+                            </p>
+                          </div>
+                        </button>
+                      )
+                    })}
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </aside>
+      </div>
 
       {/* Copy Available Dates Modal */}
       {showCopyModal && (

@@ -8,8 +8,9 @@ import {
   FileSpreadsheet,
   CheckCircle2,
 } from 'lucide-react'
-import { DEFAULT_STUDIO_GEAR } from '../lib/constants'
+import { DEFAULT_STUDIO_GEAR, JOB_TYPES } from '../lib/constants'
 import { downloadAccountingCsv, downloadJsonBackup } from '../lib/exportUtils'
+import { formatBaht } from '../lib/finance'
 
 export default function SettingsModule({
   settings,
@@ -33,8 +34,16 @@ export default function SettingsModule({
     bank_account_name: '',
     logo_url: '',
     default_gear_list: DEFAULT_STUDIO_GEAR,
+    service_packages: [],
   })
   const [newGear, setNewGear] = useState('')
+  const [newPkg, setNewPkg] = useState({
+    name: '',
+    job_type: 'Portrait',
+    price: '',
+    start_time: '09:00',
+    end_time: '12:00',
+  })
   const [saving, setSaving] = useState(false)
   const [savedMsg, setSavedMsg] = useState('')
   const fileInputRef = useRef(null)
@@ -58,6 +67,9 @@ export default function SettingsModule({
           settings.default_gear_list.length > 0
             ? settings.default_gear_list
             : DEFAULT_STUDIO_GEAR,
+        service_packages: Array.isArray(settings.service_packages)
+          ? settings.service_packages
+          : [],
       })
     }
   }, [settings])
@@ -241,6 +253,138 @@ export default function SettingsModule({
               </div>
             ))}
           </div>
+        </div>
+
+        {/* Custom Quick Packages */}
+        <div className="pt-4 border-t border-slate-100 space-y-3">
+          <div>
+            <h2 className="font-display font-bold text-base text-slate-900">
+              แพ็กเกจด่วนส่วนตัว (Quick Packages)
+            </h2>
+            <p className="text-xs text-slate-500">
+              สร้างแพ็กเกจที่ใช้บ่อยเพื่อให้เลือกกรอกอัตโนมัติได้ทันทีในหน้าลงคิวงาน
+            </p>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-6 gap-2">
+            <input
+              type="text"
+              value={newPkg.name}
+              onChange={(e) => setNewPkg((p) => ({ ...p, name: e.target.value }))}
+              placeholder="ชื่อแพ็กเกจ เช่น รับปริญญาครึ่งวัน"
+              className="sm:col-span-2 px-3 py-2 rounded-xl border border-slate-300 text-sm outline-none focus:border-amber-500"
+            />
+            <select
+              value={newPkg.job_type}
+              onChange={(e) =>
+                setNewPkg((p) => ({ ...p, job_type: e.target.value }))
+              }
+              className="px-3 py-2 rounded-xl border border-slate-300 text-sm bg-white"
+            >
+              {JOB_TYPES.map((t) => (
+                <option key={t} value={t}>
+                  {t}
+                </option>
+              ))}
+            </select>
+            <input
+              type="number"
+              min="0"
+              value={newPkg.price}
+              onChange={(e) =>
+                setNewPkg((p) => ({ ...p, price: e.target.value }))
+              }
+              placeholder="ราคา (บาท)"
+              className="px-3 py-2 rounded-xl border border-slate-300 text-sm"
+            />
+            <div className="flex items-center gap-1">
+              <input
+                type="time"
+                value={newPkg.start_time}
+                onChange={(e) =>
+                  setNewPkg((p) => ({ ...p, start_time: e.target.value }))
+                }
+                className="w-full px-2 py-2 rounded-xl border border-slate-300 text-xs"
+              />
+              <input
+                type="time"
+                value={newPkg.end_time}
+                onChange={(e) =>
+                  setNewPkg((p) => ({ ...p, end_time: e.target.value }))
+                }
+                className="w-full px-2 py-2 rounded-xl border border-slate-300 text-xs"
+              />
+            </div>
+            <button
+              type="button"
+              onClick={() => {
+                if (!newPkg.name.trim()) return
+                const pkgItem = {
+                  id: `custom-${Date.now()}`,
+                  name: newPkg.name.trim(),
+                  job_type: newPkg.job_type,
+                  price: Number(newPkg.price || 0),
+                  start_time: newPkg.start_time || '09:00',
+                  end_time: newPkg.end_time || '12:00',
+                }
+                setForm((f) => ({
+                  ...f,
+                  service_packages: [...(f.service_packages || []), pkgItem],
+                }))
+                setNewPkg({
+                  name: '',
+                  job_type: 'Portrait',
+                  price: '',
+                  start_time: '09:00',
+                  end_time: '12:00',
+                })
+              }}
+              className="px-3 py-2 rounded-xl bg-slate-900 text-white text-xs font-semibold flex items-center justify-center gap-1 cursor-pointer"
+            >
+              <Plus className="w-4 h-4" />
+              เพิ่มแพ็กเกจ
+            </button>
+          </div>
+
+          {form.service_packages.length > 0 && (
+            <div className="space-y-1.5">
+              {form.service_packages.map((pkg, idx) => (
+                <div
+                  key={pkg.id || idx}
+                  className="flex items-center justify-between px-3 py-2 rounded-xl bg-amber-50/50 border border-amber-200 text-sm"
+                >
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="font-semibold text-slate-900">
+                      {pkg.name}
+                    </span>
+                    <span className="text-xs px-2 py-0.5 rounded bg-white border border-slate-200 text-slate-600">
+                      {pkg.job_type}
+                    </span>
+                    <span className="text-xs text-slate-500 tabular-nums">
+                      {pkg.start_time} - {pkg.end_time}
+                    </span>
+                    <span className="text-xs font-bold text-amber-700 tabular-nums">
+                      {formatBaht(pkg.price)}
+                    </span>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setForm((f) => ({
+                        ...f,
+                        service_packages: f.service_packages.filter(
+                          (_, i) => i !== idx
+                        ),
+                      }))
+                    }
+                    className="text-slate-400 hover:text-rose-600 cursor-pointer"
+                  >
+                    <Trash2 className="w-4 h-4" />
+                  </button>
+                </div>
+              ))}
+            </div>
+          )}
         </div>
 
         <div className="pt-2 flex justify-end">

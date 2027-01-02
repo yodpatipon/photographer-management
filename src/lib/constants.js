@@ -82,6 +82,7 @@ export const JOB_TYPES = [
   'Event',
   'Commercial',
   'Graduation',
+  'Assistance',
   'Product',
   'Other',
 ]
