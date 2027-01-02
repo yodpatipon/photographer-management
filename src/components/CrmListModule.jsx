@@ -10,7 +10,6 @@ import {
   MapPin,
   Calendar,
   Edit3,
-  X,
 } from 'lucide-react'
 import { STATUS_MAP, BOOKING_STATUSES } from '../lib/constants'
 import { calculateBookingTax, formatBaht, formatThaiDate } from '../lib/finance'
@@ -248,200 +247,113 @@ export default function CrmListModule({
         )}
       </div>
 
-      {/* Add / Edit Customer Popup Modal */}
+      {/* Add / Edit Customer Inline Form */}
       {subTab === 'customers' && showCustomerForm && (
-        <div
-          className="fixed inset-0 z-50 bg-slate-950/60 flex items-center justify-center p-4"
-          onClick={() => {
-            setShowCustomerForm(false)
-            setEditingCustomerId(null)
-            setNewCustomer(EMPTY_CUSTOMER)
-          }}
+        <form
+          onSubmit={handleSaveCustomerSubmit}
+          className="bg-white rounded-2xl border border-amber-200 p-5 shadow-xs space-y-4 animate-fade-up"
         >
-          <form
-            onSubmit={handleSaveCustomerSubmit}
-            onClick={(e) => e.stopPropagation()}
-            className="bg-white rounded-2xl border border-slate-200 w-full max-w-2xl shadow-2xl overflow-hidden"
-          >
-            <div className="px-6 py-4 border-b border-slate-200 bg-slate-50 flex items-center justify-between">
-              <h3 className="font-display font-bold text-base text-slate-900">
-                {editingCustomerId
-                  ? 'แก้ไขข้อมูลลูกค้า'
-                  : 'เพิ่มลูกค้าใหม่เข้าฐานข้อมูล'}
-              </h3>
-              <button
-                type="button"
-                onClick={() => {
-                  setShowCustomerForm(false)
-                  setEditingCustomerId(null)
-                  setNewCustomer(EMPTY_CUSTOMER)
-                }}
-                className="p-1.5 rounded-xl text-slate-400 hover:text-slate-900 hover:bg-slate-200/70 cursor-pointer"
-              >
-                <X className="w-4 h-4" />
-              </button>
-            </div>
-
-            <div className="p-6 grid grid-cols-1 sm:grid-cols-2 gap-4 max-h-[70vh] overflow-y-auto">
-              <div className="sm:col-span-2">
-                <label className="block text-xs font-medium text-slate-600 mb-1">
-                  ชื่อลูกค้า / บริษัท *
-                </label>
-                <input
-                  required
-                  autoFocus
-                  placeholder="ชื่อลูกค้า / บริษัท"
-                  value={newCustomer.name}
-                  onChange={(e) =>
-                    setNewCustomer({ ...newCustomer, name: e.target.value })
-                  }
-                  className="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm outline-none focus:border-amber-500"
-                />
-              </div>
-
-              <div>
-                <label className="block text-xs font-medium text-slate-600 mb-1">
-                  ช่องทางติดต่อหลัก
-                </label>
-                <select
-                  value={newCustomer.contact_channel}
-                  onChange={(e) =>
-                    setNewCustomer({
-                      ...newCustomer,
-                      contact_channel: e.target.value,
-                    })
-                  }
-                  className="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm bg-white outline-none focus:border-amber-500"
-                >
-                  <option value="Line">Line</option>
-                  <option value="IG">IG</option>
-                  <option value="FB">FB</option>
-                  <option value="Phone">Phone</option>
-                  <option value="Email">Email</option>
-                </select>
-              </div>
-
-              <div>
-                <label className="block text-xs font-medium text-slate-600 mb-1">
-                  เบอร์โทรศัพท์
-                </label>
-                <input
-                  placeholder="08x-xxx-xxxx"
-                  value={newCustomer.phone}
-                  onChange={(e) =>
-                    setNewCustomer({ ...newCustomer, phone: e.target.value })
-                  }
-                  className="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm outline-none focus:border-amber-500"
-                />
-              </div>
-
-              <div>
-                <label className="block text-xs font-medium text-slate-600 mb-1">
-                  Instagram
-                </label>
-                <input
-                  placeholder="@username"
-                  value={newCustomer.instagram}
-                  onChange={(e) =>
-                    setNewCustomer({ ...newCustomer, instagram: e.target.value })
-                  }
-                  className="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm outline-none focus:border-amber-500"
-                />
-              </div>
-
-              <div>
-                <label className="block text-xs font-medium text-slate-600 mb-1">
-                  Facebook
-                </label>
-                <input
-                  placeholder="ชื่อเฟซ / ลิงก์"
-                  value={newCustomer.facebook}
-                  onChange={(e) =>
-                    setNewCustomer({ ...newCustomer, facebook: e.target.value })
-                  }
-                  className="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm outline-none focus:border-amber-500"
-                />
-              </div>
-
-              <div>
-                <label className="block text-xs font-medium text-slate-600 mb-1">
-                  อีเมล
-                </label>
-                <input
-                  placeholder="email@example.com"
-                  value={newCustomer.email}
-                  onChange={(e) =>
-                    setNewCustomer({ ...newCustomer, email: e.target.value })
-                  }
-                  className="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm outline-none focus:border-amber-500"
-                />
-              </div>
-
-              <div>
-                <label className="block text-xs font-medium text-slate-600 mb-1">
-                  เลขผู้เสียภาษี
-                </label>
-                <input
-                  placeholder="สำหรับออกใบแจ้งหนี้ / ใบเสร็จ"
-                  value={newCustomer.tax_id}
-                  onChange={(e) =>
-                    setNewCustomer({ ...newCustomer, tax_id: e.target.value })
-                  }
-                  className="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm outline-none focus:border-amber-500"
-                />
-              </div>
-
-              <div className="sm:col-span-2">
-                <label className="block text-xs font-medium text-slate-600 mb-1">
-                  ที่อยู่
-                </label>
-                <input
-                  placeholder="ที่อยู่สำหรับออกเอกสาร"
-                  value={newCustomer.address}
-                  onChange={(e) =>
-                    setNewCustomer({ ...newCustomer, address: e.target.value })
-                  }
-                  className="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm outline-none focus:border-amber-500"
-                />
-              </div>
-
-              <div className="sm:col-span-2">
-                <label className="block text-xs font-medium text-slate-600 mb-1">
-                  หมายเหตุ
-                </label>
-                <textarea
-                  rows={2}
-                  placeholder="บันทึกเพิ่มเติมเกี่ยวกับลูกค้า"
-                  value={newCustomer.notes}
-                  onChange={(e) =>
-                    setNewCustomer({ ...newCustomer, notes: e.target.value })
-                  }
-                  className="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm outline-none focus:border-amber-500"
-                />
-              </div>
-            </div>
-
-            <div className="px-6 py-4 border-t border-slate-200 bg-slate-50 flex justify-end gap-2">
-              <button
-                type="button"
-                onClick={() => {
-                  setShowCustomerForm(false)
-                  setEditingCustomerId(null)
-                  setNewCustomer(EMPTY_CUSTOMER)
-                }}
-                className="px-4 py-2 rounded-xl bg-white border border-slate-300 text-slate-700 text-xs font-semibold cursor-pointer hover:bg-slate-100"
-              >
-                ยกเลิก
-              </button>
-              <button
-                type="submit"
-                className="px-5 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-bold cursor-pointer"
-              >
-                {editingCustomerId ? 'บันทึกการแก้ไข' : 'บันทึกลูกค้า'}
-              </button>
-            </div>
-          </form>
-        </div>
+          <h3 className="font-display font-bold text-sm text-slate-900">
+            {editingCustomerId
+              ? 'แก้ไขข้อมูลลูกค้า'
+              : 'เพิ่มลูกค้าใหม่เข้าฐานข้อมูล'}
+          </h3>
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <input
+              required
+              autoFocus
+              placeholder="ชื่อลูกค้า / บริษัท *"
+              value={newCustomer.name}
+              onChange={(e) =>
+                setNewCustomer({ ...newCustomer, name: e.target.value })
+              }
+              className="px-3 py-2 rounded-xl border border-slate-300 text-sm outline-none focus:border-amber-500"
+            />
+            <select
+              value={newCustomer.contact_channel}
+              onChange={(e) =>
+                setNewCustomer({
+                  ...newCustomer,
+                  contact_channel: e.target.value,
+                })
+              }
+              className="px-3 py-2 rounded-xl border border-slate-300 text-sm bg-white outline-none focus:border-amber-500"
+            >
+              <option value="Line">Line</option>
+              <option value="IG">IG</option>
+              <option value="FB">FB</option>
+              <option value="Phone">Phone</option>
+              <option value="Email">Email</option>
+            </select>
+            <input
+              placeholder="เบอร์โทรศัพท์"
+              value={newCustomer.phone}
+              onChange={(e) =>
+                setNewCustomer({ ...newCustomer, phone: e.target.value })
+              }
+              className="px-3 py-2 rounded-xl border border-slate-300 text-sm outline-none focus:border-amber-500"
+            />
+            <input
+              placeholder="Instagram (เช่น @username)"
+              value={newCustomer.instagram}
+              onChange={(e) =>
+                setNewCustomer({ ...newCustomer, instagram: e.target.value })
+              }
+              className="px-3 py-2 rounded-xl border border-slate-300 text-sm outline-none focus:border-amber-500"
+            />
+            <input
+              placeholder="Facebook (ชื่อเฟซ / ลิงก์)"
+              value={newCustomer.facebook}
+              onChange={(e) =>
+                setNewCustomer({ ...newCustomer, facebook: e.target.value })
+              }
+              className="px-3 py-2 rounded-xl border border-slate-300 text-sm outline-none focus:border-amber-500"
+            />
+            <input
+              placeholder="อีเมล"
+              value={newCustomer.email}
+              onChange={(e) =>
+                setNewCustomer({ ...newCustomer, email: e.target.value })
+              }
+              className="px-3 py-2 rounded-xl border border-slate-300 text-sm outline-none focus:border-amber-500"
+            />
+            <input
+              placeholder="เลขผู้เสียภาษี (สำหรับออกเอกสาร)"
+              value={newCustomer.tax_id}
+              onChange={(e) =>
+                setNewCustomer({ ...newCustomer, tax_id: e.target.value })
+              }
+              className="px-3 py-2 rounded-xl border border-slate-300 text-sm outline-none focus:border-amber-500"
+            />
+            <input
+              placeholder="ที่อยู่"
+              value={newCustomer.address}
+              onChange={(e) =>
+                setNewCustomer({ ...newCustomer, address: e.target.value })
+              }
+              className="px-3 py-2 rounded-xl border border-slate-300 text-sm sm:col-span-2 outline-none focus:border-amber-500"
+            />
+          </div>
+          <div className="flex justify-end gap-2">
+            <button
+              type="button"
+              onClick={() => {
+                setShowCustomerForm(false)
+                setEditingCustomerId(null)
+                setNewCustomer(EMPTY_CUSTOMER)
+              }}
+              className="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-medium cursor-pointer"
+            >
+              ยกเลิก
+            </button>
+            <button
+              type="submit"
+              className="px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-semibold cursor-pointer"
+            >
+              {editingCustomerId ? 'บันทึกการแก้ไข' : 'บันทึกลูกค้า'}
+            </button>
+          </div>
+        </form>
       )}
 
       {/* BOOKINGS LIST TAB */}

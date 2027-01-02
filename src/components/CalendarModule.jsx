@@ -8,6 +8,7 @@ import {
   Clock,
   Send,
   Plus,
+  AlertCircle,
 } from 'lucide-react'
 import {
   BOOKING_STATUSES,
@@ -16,6 +17,7 @@ import {
   THAI_MONTHS,
 } from '../lib/constants'
 import { generateAvailableDatesText } from '../lib/exportUtils'
+import { formatBaht, formatThaiDate } from '../lib/finance'
 
 function pad2(n) {
   return String(n).padStart(2, '0')
@@ -34,6 +36,7 @@ function timeToMinutes(t) {
 export default function CalendarModule({
   bookings = [],
   customers = [],
+  installments = [],
   onSelectBooking,
   onNewBookingAtDate,
 }) {
@@ -89,6 +92,43 @@ export default function CalendarModule({
   }, [cursorDate])
 
   const todayStr = toDateStr(new Date())
+
+  // Pending / overdue deposits for the right-side panel
+  const pendingDepositItems = useMemo(() => {
+    const bookingMap = Object.fromEntries(bookings.map((b) => [b.id, b]))
+    const items = []
+    const seen = new Set()
+
+    installments.forEach((inst) => {
+      if (!inst.is_paid && inst.due_date && inst.due_date < todayStr) {
+        const b = bookingMap[inst.booking_id]
+        if (b) {
+          items.push({
+            id: `inst-${inst.id}`,
+            booking: b,
+            sub: `${inst.label || 'ค้างชำระ'} • ครบกำหนด ${formatThaiDate(inst.due_date, false)}`,
+            amount: Number(inst.amount || 0),
+            isOverdue: true,
+          })
+          seen.add(b.id)
+        }
+      }
+    })
+
+    bookings.forEach((b) => {
+      if (b.status === 'waiting_deposit' && !seen.has(b.id)) {
+        items.push({
+          id: `wait-${b.id}`,
+          booking: b,
+          sub: `รอมัดจำ • ถ่าย ${formatThaiDate(b.start_date, false)}`,
+          amount: null,
+          isOverdue: Boolean(b.start_date && b.start_date < todayStr),
+        })
+      }
+    })
+
+    return items
+  }, [bookings, installments, todayStr])
 
   // Upcoming / unshot jobs grouped by month & Buddhist year
   const upcomingGrouped = useMemo(() => {
@@ -505,22 +545,72 @@ export default function CalendarModule({
       )}
         </div>
 
-        {/* Right Side Panel: Upcoming Unshot Jobs Grouped by Month */}
-        <aside className="bg-white rounded-2xl border border-slate-200 p-4 shadow-xs space-y-3 xl:sticky xl:top-4 max-h-[760px] overflow-y-auto">
-          <div className="flex items-center justify-between border-b border-slate-100 pb-2.5">
-            <div>
-              <h3 className="font-display font-bold text-sm text-slate-900 flex items-center gap-1.5">
-                <Clock className="w-4 h-4 text-amber-500" />
-                งานที่ยังไม่ถ่าย / กำลังจะมาถึง
-              </h3>
-              <p className="text-[11px] text-slate-500 mt-0.5">
-                สถานะรอมัดจำ &amp; คอนเฟิร์มแล้ว แยกตามเดือน
-              </p>
+        {/* Right Side Panel: Pending Deposits (Top) + Upcoming Unshot Jobs (Below) */}
+        <div className="space-y-4 xl:sticky xl:top-4">
+          {pendingDepositItems.length > 0 && (
+            <section className="bg-slate-950 text-white rounded-2xl border border-slate-800 p-4 shadow-sm space-y-3">
+              <div className="flex items-center justify-between border-b border-slate-800 pb-2.5">
+                <div>
+                  <h3 className="font-display font-bold text-sm text-white flex items-center gap-1.5">
+                    <AlertCircle className="w-4 h-4 text-amber-400" />
+                    มัดจำค้างชำระ / เกินกำหนด
+                  </h3>
+                  <p className="text-[11px] text-slate-400 mt-0.5">
+                    กดที่รายการเพื่อติดตามและบันทึกการโอน
+                  </p>
+                </div>
+                <span className="px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300 text-xs font-bold tabular-nums">
+                  {pendingDepositItems.length}
+                </span>
+              </div>
+
+              <div className="space-y-1.5 max-h-60 overflow-y-auto pr-0.5">
+                {pendingDepositItems.map((item) => (
+                  <button
+                    key={item.id}
+                    type="button"
+                    onClick={() => onSelectBooking(item.booking)}
+                    className="w-full text-left p-2.5 rounded-xl bg-slate-900/90 hover:bg-slate-800 border border-slate-800 hover:border-amber-400/50 transition cursor-pointer flex items-center justify-between gap-2"
+                  >
+                    <div className="min-w-0">
+                      <p className="text-xs font-semibold text-white truncate">
+                        {item.isOverdue && (
+                          <span className="inline-block mr-1.5 px-1.5 py-0.5 rounded text-[9px] font-bold bg-rose-500/20 text-rose-300">
+                            เกินกำหนด
+                          </span>
+                        )}
+                        {item.booking.title}
+                      </p>
+                      <p className="text-[11px] text-slate-400 truncate mt-0.5">
+                        {item.sub}
+                      </p>
+                    </div>
+                    {item.amount !== null && (
+                      <span className="text-xs font-bold text-amber-400 shrink-0 tabular-nums">
+                        {formatBaht(item.amount)}
+                      </span>
+                    )}
+                  </button>
+                ))}
+              </div>
+            </section>
+          )}
+
+          <aside className="bg-white rounded-2xl border border-slate-200 p-4 shadow-xs space-y-3 max-h-[600px] overflow-y-auto">
+            <div className="flex items-center justify-between border-b border-slate-100 pb-2.5">
+              <div>
+                <h3 className="font-display font-bold text-sm text-slate-900 flex items-center gap-1.5">
+                  <Clock className="w-4 h-4 text-amber-500" />
+                  งานที่ยังไม่ถ่าย / กำลังจะมาถึง
+                </h3>
+                <p className="text-[11px] text-slate-500 mt-0.5">
+                  สถานะรอมัดจำ &amp; คอนเฟิร์มแล้ว แยกตามเดือน
+                </p>
+              </div>
+              <span className="px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 text-xs font-bold tabular-nums">
+                {upcomingGrouped.reduce((acc, g) => acc + g.items.length, 0)}
+              </span>
             </div>
-            <span className="px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 text-xs font-bold tabular-nums">
-              {upcomingGrouped.reduce((acc, g) => acc + g.items.length, 0)}
-            </span>
-          </div>
 
           {upcomingGrouped.length === 0 ? (
             <div className="py-8 text-center text-xs text-slate-400">
@@ -590,6 +680,7 @@ export default function CalendarModule({
             </div>
           )}
         </aside>
+        </div>
       </div>
 
       {/* Copy Available Dates Modal */}
